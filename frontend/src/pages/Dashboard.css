@@ -1,0 +1,103 @@
+/* Dashboard.css */
+.fade-in {
+    animation: fadeIn 0.6s ease-in;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(15px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.kpi-card {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 16px !important;
+    overflow: hidden;
+    border: 1px solid rgba(0,0,0,0.05) !important;
+}
+
+.kpi-card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 40px rgba(0,0,0,0.12) !important;
+    border-color: transparent !important;
+}
+
+.kpi-icon {
+    opacity: 0.7;
+    transition: all 0.3s;
+}
+
+.kpi-card:hover .kpi-icon {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.chart-card {
+    border-radius: 16px !important;
+    border: 1px solid rgba(0,0,0,0.05) !important;
+    transition: box-shadow 0.3s;
+}
+
+.chart-card:hover {
+    box-shadow: 0 8px 25px rgba(0,0,0,0.08) !important;
+}
+
+.dashboard-header {
+    background: linear-gradient(135deg, #1a2a6c 0%, #2a5298 50%, #1e3c72 100%);
+    border-radius: 16px;
+    padding: 25px 30px;
+    margin-bottom: 25px;
+    box-shadow: 0 4px 30px rgba(26,42,108,0.15);
+}
+
+.alert-card {
+    border-radius: 12px !important;
+    border-left: 5px solid #ffc107;
+    transition: all 0.3s;
+    cursor: pointer;
+}
+
+.alert-card:hover {
+    transform: scale(1.01);
+    box-shadow: 0 4px 20px rgba(255,193,7,0.2);
+}
+
+.stat-progress {
+    height: 8px !important;
+    border-radius: 10px !important;
+    background-color: #e9ecef !important;
+}
+
+.stat-progress .progress-bar {
+    border-radius: 10px !important;
+}
+
+/* Personnalisation des graphiques */
+.chart-card canvas {
+    max-height: 100% !important;
+}
+
+/* Scrollbar personnalisée */
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c1c7cd;
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #a8b0b8;
+}

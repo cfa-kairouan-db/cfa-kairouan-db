@@ -1,0 +1,11 @@
+# Dossiers des dépendances
+backend/node_modules/
+frontend/node_modules/
+
+# Dossiers de build (inutiles sur GitHub)
+backend/build/
+frontend/build/
+
+# Fichiers sensibles
+.env
+.DS_Store

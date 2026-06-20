@@ -1,0 +1,14 @@
+.magasin-table-container {
+    max-height: 500px;
+    overflow-y: auto;
+    overflow-x: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+}
+.magasin-table thead {
+    position: sticky;
+    top: 0;
+    background-color: #f1f3f5;
+    z-index: 10;
+    box-shadow: 0 2px 2px -1px rgba(0,0,0,0.1);
+}

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8" />
+    <link rel="icon" href="%PUBLIC_URL%/favicon.ico" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#000000" />
+    <meta name="description" content="Plateforme de gestion du Centre de Formation et d'Apprentissage de Kairouan - CFA Kairouan - ATFP" />
+    
+    <!-- Open Graph Meta Tags pour le partage social -->
+    <meta property="og:title" content="CFA Kairouan - Plateforme de Gestion" />
+    <meta property="og:description" content="Système de gestion intégré pour le Centre de Formation et d'Apprentissage de Kairouan" />
+    <meta property="og:image" content="%PUBLIC_URL%/logos/atfp.png" />
+    <meta property="og:url" content="https://cfa-kairouan.tn" />
+    <meta property="og:type" content="website" />
+    
+    <!-- Apple Touch Icon -->
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/logos/apple-touch-icon.png" />
+    
+    <!-- Manifest pour PWA -->
+    <link rel="manifest" href="%PUBLIC_URL%/manifest.json" />
+    
+    <!-- Titre de l'application -->
+    <title>CFA Kairouan - Plateforme de Gestion</title>
+    
+    <!-- Fonts Google -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700&family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles CSS pour le chargement -->
+    <style>
+        /* Styles pour la page de chargement */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Tajawal', 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: #fff;
+        }
+        
+        .loading-container {
+            text-align: center;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 90%;
+        }
+        
+        .loading-logo {
+            width: 150px;
+            height: auto;
+            margin-bottom: 20px;
+            animation: pulse 2s infinite;
+        }
+        
+        .loading-text {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 10px;
+            color: white;
+        }
+        
+        .loading-subtext {
+            font-size: 16px;
+            margin-bottom: 30px;
+            opacity: 0.9;
+        }
+        
+        .loading-spinner {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: white;
+            animation: spin 1s ease-in-out infinite;
+        }
+        
+        .loading-details {
+            margin-top: 20px;
+            font-size: 14px;
+            opacity: 0.8;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        /* Responsive styles */
+        @media (max-width: 768px) {
+            .loading-container {
+                padding: 20px;
+            }
+            
+            .loading-logo {
+                width: 120px;
+            }
+            
+            .loading-text {
+                font-size: 20px;
+            }
+            
+            .loading-subtext {
+                font-size: 14px;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .loading-container {
+                padding: 15px;
+            }
+            
+            .loading-logo {
+                width: 100px;
+            }
+            
+            .loading-text {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- Écran de chargement initial -->
+    <noscript>
+        <div style="
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            z-index: 9999;
+        ">
+            <img src="%PUBLIC_URL%/logos/atfp.png" alt="CFA Kairouan" style="width: 150px; margin-bottom: 30px;">
+            <h1 style="font-size: 28px; margin-bottom: 20px;">CFA Kairouan - Plateforme de Gestion</h1>
+            <p style="font-size: 18px; margin-bottom: 30px; max-width: 600px;">
+                JavaScript est désactivé dans votre navigateur. Pour utiliser cette application, 
+                veuillez activer JavaScript dans les paramètres de votre navigateur.
+            </p>
+            <div style="background: rgba(255, 255, 255, 0.2); padding: 20px; border-radius: 10px;">
+                <p style="margin-bottom: 10px;">Instructions pour activer JavaScript :</p>
+                <ol style="text-align: left; margin: 0 auto; max-width: 400px;">
+                    <li>Chrome : Paramètres → Confidentialité et sécurité → Paramètres du site → JavaScript → Activé</li>
+                    <li>Firefox : Options → Vie privée et sécurité → Permissions → Activer JavaScript</li>
+                    <li>Safari : Préférences → Sécurité → Activer JavaScript</li>
+                    <li>Edge : Paramètres → Cookies et permissions du site → JavaScript → Activé</li>
+                </ol>
+            </div>
+            <p style="margin-top: 30px; font-size: 14px; opacity: 0.8;">
+                © 2024 Centre de Formation et d'Apprentissage de Kairouan - ATFP
+            </p>
+        </div>
+    </noscript>
+    
+    <!-- Conteneur de chargement initial (visible pendant le chargement de React) -->
+    <div id="initial-loading" style="display: flex;">
+        <div class="loading-container">
+            <img src="%PUBLIC_URL%/logos/atfp.png" alt="CFA Kairouan" class="loading-logo">
+            <div class="loading-text">CFA Kairouan</div>
+            <div class="loading-subtext">Centre de Formation et d'Apprentissage</div>
+            <div class="loading-spinner"></div>
+            <div class="loading-details">
+                Chargement de la plateforme de gestion...
+            </div>
+        </div>
+    </div>
+    
+    <!-- Conteneur racine pour l'application React -->
+    <div id="root" style="display: none;"></div>
+    
+    <!-- Script pour cacher le loading et montrer l'app une fois chargée -->
+    <script>
+        // Fonction pour masquer l'écran de chargement initial
+        function hideInitialLoading() {
+            const loadingElement = document.getElementById('initial-loading');
+            const rootElement = document.getElementById('root');
+            
+            if (loadingElement) {
+                loadingElement.style.display = 'none';
+            }
+            if (rootElement) {
+                rootElement.style.display = 'block';
+            }
+        }
+        
+        // Quand la page est complètement chargée
+        window.addEventListener('load', function() {
+            // On attend un peu pour l'effet de transition
+            setTimeout(hideInitialLoading, 1000);
+        });
+        
+        // En cas d'erreur de chargement
+        window.addEventListener('error', function() {
+            hideInitialLoading();
+            console.error('Erreur lors du chargement de l\'application');
+        });
+        
+        // Configuration pour le mode hors ligne
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', function() {
+                navigator.serviceWorker.register('/service-worker.js').then(
+                    function(registration) {
+                        console.log('ServiceWorker registration successful with scope: ', registration.scope);
+                    },
+                    function(err) {
+                        console.log('ServiceWorker registration failed: ', err);
+                    }
+                );
+            });
+        }
+        
+        // Prévention du clic droit si nécessaire (optionnel)
+        document.addEventListener('contextmenu', function(e) {
+            // Vous pouvez activer cette fonctionnalité en production si nécessaire
+            // e.preventDefault();
+        });
+        
+        // Prévention des raccourcis clavier pour le développement (optionnel)
+        if (window.location.hostname !== 'localhost') {
+            document.addEventListener('keydown', function(e) {
+                // Empêcher F12, Ctrl+Shift+I, Ctrl+Shift+J, Ctrl+U
+                if (
+                    e.key === 'F12' ||
+                    (e.ctrlKey && e.shiftKey && (e.key === 'I' || e.key === 'J')) ||
+                    (e.ctrlKey && e.key === 'u')
+                ) {
+                    e.preventDefault();
+                }
+            });
+        }
+    </script>
+</body>
+</html>
