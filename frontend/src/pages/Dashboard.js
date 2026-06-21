@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Card, Row, Col, ProgressBar, Alert, Spinner, Button, OverlayTrigger, Popover, ListGroup, Badge, Container, Dropdown } from 'react-bootstrap';
+import { Card, Row, Col, ProgressBar, Alert, Spinner, Button, OverlayTrigger, Popover, ListGroup, Badge, Container } from 'react-bootstrap';
 import { Bar, Pie, Line, Doughnut } from 'react-chartjs-2';
 import {
     FaSyncAlt, FaBuilding, FaFileContract, FaCheckCircle,
@@ -137,7 +137,6 @@ const Dashboard = () => {
     const [refreshing, setRefreshing] = useState(false);
     const [stats, setStats] = useState(null);
     const [testsRate, setTestsRate] = useState(0);
-    // Supprimer l'état stagesStats pour utiliser un état local calculé
     const [stages, setStages] = useState([]);
     const [convEvo, setConvEvo] = useState([]);
     const [contratsEvo, setContratsEvo] = useState([]);
@@ -146,7 +145,6 @@ const Dashboard = () => {
     const [pieData, setPieData] = useState({ labels: ['En cours', 'Terminés', 'Résiliés'], data: [0, 0, 0] });
     const [alertesDetails, setAlertesDetails] = useState([]);
     const [error, setError] = useState(null);
-    const [timeFilter, setTimeFilter] = useState('6');
     const [lastUpdate, setLastUpdate] = useState(null);
     const intervalRef = useRef(null);
 
@@ -165,7 +163,6 @@ const Dashboard = () => {
         }
     };
 
-    // Calcul de la moyenne d'assiduité à partir des stages
     const calculateAssiduiteMoyenne = (stagesList) => {
         if (!stagesList || stagesList.length === 0) return 0;
         const total = stagesList.reduce((acc, s) => acc + (parseFloat(s.assiduite) || 0), 0);
@@ -180,8 +177,6 @@ const Dashboard = () => {
                 alertesStock: 0, tauxReussiteContrats: 0, tauxReussiteTests: 0
             });
             const testsData = await fetchWithCatch(api.get('/dashboard/tests/success-rate'), { tauxReussite: 0 });
-
-            // Récupérer les stages réels pour calculer la moyenne d'assiduité
             const stagesData = await fetchWithCatch(api.get('/stages'), []);
             setStages(stagesData);
 
@@ -272,12 +267,10 @@ const Dashboard = () => {
 
     if (error) return <Alert variant="danger" className="m-4">{error}</Alert>;
 
-    // Calcul de la moyenne d'assiduité
     const assiduiteMoyenne = calculateAssiduiteMoyenne(stages);
     const assiduiteDisplay = `${assiduiteMoyenne}%`;
     const assiduiteSubtitle = stages.length > 0 ? `sur ${stages.length} stage(s)` : 'Aucun stage';
 
-    // Données des graphiques (inchangées)
     const convChartData = {
         labels: convEvo.map(i => i.mois),
         datasets: [
@@ -360,45 +353,52 @@ const Dashboard = () => {
             }
         ]
     };
-
-    const stockPopover = (
-        <Popover id="popover-stock-alertes" className="shadow-lg" style={{ minWidth: '280px' }}>
-            <Popover.Header as="h3" className="bg-warning bg-opacity-10">
-                <FaExclamationTriangle className="text-warning me-2" />
-                Produits en alerte
-            </Popover.Header>
-            <Popover.Body style={{ maxHeight: '300px', overflowY: 'auto' }}>
-                {alertesDetails.length === 0 ? (
-                    <div className="text-center py-3 text-muted">
-                        <FaCheckCircle className="text-success mb-2" size={24} />
-                        <p className="mb-0">Aucun produit en alerte</p>
-                    </div>
-                ) : (
-                    <ListGroup variant="flush">
-                        {alertesDetails.map(p => (
-                            <ListGroup.Item key={p.id} className="px-0 py-2 border-bottom">
-                                <div className="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <strong>{p.code}</strong>
-                                        <div className="text-muted small">{p.designation}</div>
-                                    </div>
-                                    <Badge bg="danger" pill>
-                                        Stock: {p.stock_actuel}
-                                    </Badge>
+const stockPopover = (
+    <Popover id="popover-stock-alertes" className="shadow-lg" style={{ minWidth: '300px' }}>
+        <Popover.Header as="h3" className="bg-warning bg-opacity-10">
+            <FaExclamationTriangle className="text-warning me-2" />
+            Produits en alerte
+            {alertesDetails.length > 4 && (
+                <Badge bg="secondary" className="ms-2">+{alertesDetails.length - 4} autres</Badge>
+            )}
+        </Popover.Header>
+        <Popover.Body style={{ maxHeight: '450px', overflowY: 'auto' }}>
+            {alertesDetails.length === 0 ? (
+                <div className="text-center py-3 text-muted">
+                    <FaCheckCircle className="text-success mb-2" size={24} />
+                    <p className="mb-0">Aucun produit en alerte</p>
+                </div>
+            ) : (
+                <ListGroup variant="flush">
+                    {alertesDetails.map((p, index) => (
+                        <ListGroup.Item key={p.id} className="px-0 py-2 border-bottom">
+                            <div className="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>{p.code}</strong>
+                                    <div className="text-muted small">{p.designation}</div>
                                 </div>
-                                <ProgressBar
-                                    now={(p.stock_actuel / p.seuil_alerte) * 100}
-                                    variant="danger"
-                                    className="mt-1"
-                                    style={{ height: '4px' }}
-                                />
-                            </ListGroup.Item>
-                        ))}
-                    </ListGroup>
-                )}
-            </Popover.Body>
-        </Popover>
-    );
+                                <Badge bg="danger" pill>
+                                    Stock: {p.stock_actuel}
+                                </Badge>
+                            </div>
+                            <ProgressBar
+                                now={(p.stock_actuel / p.seuil_alerte) * 100}
+                                variant="danger"
+                                className="mt-1"
+                                style={{ height: '4px' }}
+                            />
+                        </ListGroup.Item>
+                    ))}
+                </ListGroup>
+            )}
+            {alertesDetails.length > 4 && (
+                <div className="text-center text-muted small mt-2">
+                    <FaArrowDown className="me-1" /> Faites défiler pour voir les autres
+                </div>
+            )}
+        </Popover.Body>
+    </Popover>
+);
 
     return (
         <>
@@ -425,18 +425,7 @@ const Dashboard = () => {
                         </Col>
                         <Col md={6} className="text-end">
                             <div className="d-inline-flex gap-2">
-                                <Dropdown>
-                                    <Dropdown.Toggle variant="light" size="sm" className="rounded-pill">
-                                        <FaCalendarAlt className="me-1" />
-                                        Période: 6 mois
-                                    </Dropdown.Toggle>
-                                    <Dropdown.Menu>
-                                        <Dropdown.Item onClick={() => setTimeFilter('3')}>3 mois</Dropdown.Item>
-                                        <Dropdown.Item onClick={() => setTimeFilter('6')}>6 mois</Dropdown.Item>
-                                        <Dropdown.Item onClick={() => setTimeFilter('12')}>1 an</Dropdown.Item>
-                                        <Dropdown.Item onClick={() => setTimeFilter('all')}>Tout</Dropdown.Item>
-                                    </Dropdown.Menu>
-                                </Dropdown>
+                                {/* Bouton Actualiser uniquement */}
                                 <Button
                                     variant="light"
                                     size="sm"
@@ -457,21 +446,26 @@ const Dashboard = () => {
             <Container fluid className="dashboard-body">
                 {/* Alerte stock */}
                 {stats?.alertesStock > 0 && showStockAlert && (
-                    <OverlayTrigger trigger={['hover', 'focus']} placement="bottom" overlay={stockPopover}>
-                        <Alert variant="warning" className="alert-card mb-4 fade-in">
-                            <div className="d-flex align-items-center">
-                                <FaExclamationTriangle className="fs-4 me-3 text-warning" />
-                                <div>
-                                    <strong>{stats.alertesStock} alerte(s) stock</strong>
-                                    <div className="text-muted small">Passez la souris pour voir les détails des produits sous seuil</div>
-                                </div>
-                                <Badge bg="warning" className="ms-auto text-dark" pill>
-                                    {alertesDetails.length} produits
-                                </Badge>
-                            </div>
-                        </Alert>
-                    </OverlayTrigger>
-                )}
+    <OverlayTrigger
+        trigger="click"
+        rootClose
+        placement="bottom"
+        overlay={stockPopover}
+    >
+        <Alert variant="warning" className="alert-card mb-4 fade-in" style={{ cursor: 'pointer' }}>
+            <div className="d-flex align-items-center">
+                <FaExclamationTriangle className="fs-4 me-3 text-warning" />
+                <div>
+                    <strong>{stats.alertesStock} alerte(s) stock</strong>
+                    <div className="text-muted small">Cliquez pour voir les détails des produits sous seuil</div>
+                </div>
+                <Badge bg="warning" className="ms-auto text-dark" pill>
+                    {alertesDetails.length} produits
+                </Badge>
+            </div>
+        </Alert>
+    </OverlayTrigger>
+)}
                 {stats?.alertesStock > 0 && !showStockAlert && (
                     <Alert variant="warning" className="mb-4 fade-in">
                         <FaExclamationTriangle className="me-2" />
@@ -526,7 +520,7 @@ const Dashboard = () => {
                     </Col>
                 </Row>
 
-                {/* Graphiques (inchangés) */}
+                {/* Graphiques */}
                 <Row className="mb-4 g-3 fade-in">
                     <Col lg={4}>
                         <ChartCard title="📈 Évolution des conventions">

@@ -99,25 +99,22 @@ const DeveloppementPage = () => {
         try {
             const response = await developpementService.getAllConventions();
             setConventions(response.data);
-            // Vérifier et mettre à jour les conventions expirées
             await checkAndUpdateExpiredConventions(response.data);
         } catch (error) {
             console.error('Erreur chargement conventions:', error);
         }
     };
 
-    // Vérifier si une convention est expirée et mettre à jour son état
     const checkAndUpdateExpiredConventions = async (conventionsList) => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         let updated = false;
 
         for (const conv of conventionsList) {
-            if (!conv.date_fin) continue; // Pas de date de fin, on ignore
+            if (!conv.date_fin) continue;
             const endDate = new Date(conv.date_fin);
             endDate.setHours(0, 0, 0, 0);
             if (endDate < today && conv.etat === 'en_vigueur') {
-                // Mettre à jour en base
                 try {
                     await developpementService.updateConvention(conv.id, { ...conv, etat: 'expire' });
                     updated = true;
@@ -127,7 +124,6 @@ const DeveloppementPage = () => {
             }
         }
         if (updated) {
-            // Recharger les conventions après mises à jour
             const refreshed = await developpementService.getAllConventions();
             setConventions(refreshed.data);
             await fetchStats();
@@ -147,7 +143,6 @@ const DeveloppementPage = () => {
     const fetchNotifications = async () => {
         try {
             const response = await bureauOrdreService.getNotifications();
-            console.log('Notifications reçues :', response.data);
             setNotifications(response.data);
         } catch (error) {
             console.error('Erreur chargement notifications:', error);
@@ -185,15 +180,12 @@ const DeveloppementPage = () => {
         }
     };
 
-    // Gestion clic sur notification : ouvre le modal du courrier
     const handleNotificationClick = async (notification) => {
         if (!notification.lu) {
             await handleMarkAsRead(notification.id);
         }
         if (notification.lien) {
             const match = notification.lien.match(/courrier=(\d+)/);
-            console.log('Lien :', notification.lien);
-            console.log('Match :', match);
             if (match && match[1]) {
                 const courrierId = match[1];
                 try {
@@ -210,7 +202,6 @@ const DeveloppementPage = () => {
         }
     };
 
-    // Téléchargement via Axios (avec token)
     const handleDownloadFile = async (filePath) => {
         try {
             const response = await bureauOrdreService.download(filePath);
@@ -260,16 +251,21 @@ const DeveloppementPage = () => {
         e.preventDefault();
         setIsSubmitting(true);
         try {
+            // Forcer l'état à "en_negociation" lors de la création
+            const dataToSend = { ...formData };
+            if (!editingConvention) {
+                dataToSend.etat = 'en_negociation';
+            }
             if (editingConvention) {
-                await developpementService.updateConvention(editingConvention.id, formData);
+                await developpementService.updateConvention(editingConvention.id, dataToSend);
                 alert('Convention modifiée avec succès!');
             } else {
-                await developpementService.createConvention(formData);
+                await developpementService.createConvention(dataToSend);
                 alert('Convention créée avec succès!');
             }
             setShowModal(false);
             resetForm();
-            await fetchConventions(); // Recharge et vérifie l'expiration
+            await fetchConventions();
             await fetchStats();
         } catch (error) {
             alert('Erreur : ' + (error.response?.data?.error || error.message));
@@ -286,7 +282,12 @@ const DeveloppementPage = () => {
         }
     };
 
+    // Modification avec vérification
     const handleEditConvention = (convention) => {
+        if (convention.etat === 'en_vigueur' || convention.etat === 'expire') {
+            alert('Impossible de modifier une convention en vigueur ou expirée.');
+            return;
+        }
         setEditingConvention(convention);
         setFormData({
             societe_id: convention.societe_id,
@@ -311,7 +312,13 @@ const DeveloppementPage = () => {
         setShowCompanyModal(true);
     };
 
+    // Suppression avec vérification
     const handleDeleteConvention = async (id) => {
+        const conv = conventions.find(c => c.id === id);
+        if (conv && (conv.etat === 'en_vigueur' || conv.etat === 'expire')) {
+            alert('Impossible de supprimer une convention en vigueur ou expirée.');
+            return;
+        }
         if (window.confirm('Supprimer cette convention ?')) {
             try {
                 await developpementService.deleteConvention(id);
@@ -389,7 +396,7 @@ const DeveloppementPage = () => {
         <html>
         <head>
             <meta charset="UTF-8">
-            <title>Convention de partenariat - ${convention.nom_societe || societe.nom_societe}</title>
+            <title>Convention de partenariat - ${convention.nom_societe || societe?.nom_societe || ''}</title>
             <style>
                 * { margin: 0; padding: 0; box-sizing: border-box; }
                 body { font-family: 'Times New Roman', Arial, sans-serif; margin: 0; padding: 20px; background: #f0f2f5; }
@@ -424,12 +431,12 @@ const DeveloppementPage = () => {
                 <div class="content">
                     <div class="section">
                         <div class="section-title">🏢 1. IDENTIFICATION DE LA SOCIÉTÉ PARTENAIRE</div>
-                        <div class="row"><div class="label">Raison sociale :</div><div class="value">${societe.nom_societe || ''}</div></div>
-                        <div class="row"><div class="label">Représentant légal :</div><div class="value">${societe.responsable || 'Non renseigné'}</div></div>
-                        <div class="row"><div class="label">Adresse :</div><div class="value">${societe.adresse || 'Non renseignée'}</div></div>
-                        <div class="row"><div class="label">Téléphone :</div><div class="value">${societe.telephone || 'Non renseigné'}</div></div>
-                        <div class="row"><div class="label">Email :</div><div class="value">${societe.email || 'Non renseigné'}</div></div>
-                        <div class="row"><div class="label">Secteur d'activité :</div><div class="value">${societe.secteur_activite || 'Non renseigné'}</div></div>
+                        <div class="row"><div class="label">Raison sociale :</div><div class="value">${societe?.nom_societe || convention.nom_societe || ''}</div></div>
+                        <div class="row"><div class="label">Représentant légal :</div><div class="value">${societe?.responsable || 'Non renseigné'}</div></div>
+                        <div class="row"><div class="label">Adresse :</div><div class="value">${societe?.adresse || 'Non renseignée'}</div></div>
+                        <div class="row"><div class="label">Téléphone :</div><div class="value">${societe?.telephone || 'Non renseigné'}</div></div>
+                        <div class="row"><div class="label">Email :</div><div class="value">${societe?.email || 'Non renseigné'}</div></div>
+                        <div class="row"><div class="label">Secteur d'activité :</div><div class="value">${societe?.secteur_activite || 'Non renseigné'}</div></div>
                     </div>
 
                     <div class="section">
@@ -458,7 +465,7 @@ const DeveloppementPage = () => {
                         </div>
                         <div class="sign-box">
                             <div>Pour la société</div>
-                            <div><strong>${societe.responsable || 'Le représentant légal'}</strong></div>
+                            <div><strong>${societe?.responsable || 'Le représentant légal'}</strong></div>
                             <div class="sign-line">Signature et cachet</div>
                         </div>
                     </div>
@@ -520,88 +527,87 @@ const DeveloppementPage = () => {
         }
     };
 
-    // Impression liste améliorée  (conventions ou sociétés) 
+    // Impression liste améliorée (conventions ou sociétés)
     const handlePrintList = (type) => {
-    const data = type === 'conventions' ? getFilteredConventions() : getFilteredCompanies();
-    const title = type === 'conventions' ? 'Liste des conventions de partenariat' : 'Liste des sociétés partenaires';
-    
-    if (type === 'conventions') {
-        const headers = ['Société', 'Date début', 'Date fin', 'Description', 'État'];
-        const rows = data.map(item => `
-            <tr>
-                <td>${item.nom_societe || ''}</td>
-                <td>${new Date(item.date_debut).toLocaleDateString()}</td>
-                <td>${item.date_fin ? new Date(item.date_fin).toLocaleDateString() : '-'}</td>
-                <td>${item.description_convention || '-'}</td>
-                <td>${item.etat === 'en_vigueur' ? 'En vigueur' : item.etat === 'expire' ? 'Expiré' : 'En négociation'}</td>
-            </tr>
-        `).join('');
-        const html = `<!DOCTYPE html>
-        <html>
-        <head><meta charset="UTF-8"><title>${title}</title>
-        <style>
-            body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; }
-            h1 { color: #2c3e50; text-align: center; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background: #2c3e50; color: white; }
-            .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #666; }
-        </style>
-        </head>
-        <body>
-            <h1>${title}</h1>
-            ${data.length ? `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : '<p>Aucune donnée</p>'}
-            <div class="footer">Généré le ${new Date().toLocaleString()}</div>
-        </body>
-        </html>`;
-        const win = window.open('', '_blank', 'width=1100,height=800,toolbar=yes,scrollbars=yes,resizable=yes');
-        if (win) {
-            win.document.write(html);
-            win.document.close();
-            setTimeout(() => { win.print(); win.close(); }, 500);
-        } else {
-            alert('Popup bloqué');
+        const data = type === 'conventions' ? getFilteredConventions() : getFilteredCompanies();
+        const title = type === 'conventions' ? 'Liste des conventions de partenariat' : 'Liste des sociétés partenaires';
+
+        if (type === 'conventions') {
+            const headers = ['Société', 'Date début', 'Date fin', 'Description', 'État'];
+            const rows = data.map(item => `
+                <tr>
+                    <td>${item.nom_societe || ''}</td>
+                    <td>${new Date(item.date_debut).toLocaleDateString()}</td>
+                    <td>${item.date_fin ? new Date(item.date_fin).toLocaleDateString() : '-'}</td>
+                    <td>${item.description_convention || '-'}</td>
+                    <td>${item.etat === 'en_vigueur' ? 'En vigueur' : item.etat === 'expire' ? 'Expiré' : 'En négociation'}</td>
+                </tr>
+            `).join('');
+            const html = `<!DOCTYPE html>
+            <html>
+            <head><meta charset="UTF-8"><title>${title}</title>
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; }
+                h1 { color: #2c3e50; text-align: center; }
+                table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                th { background: #2c3e50; color: white; }
+                .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #666; }
+            </style>
+            </head>
+            <body>
+                <h1>${title}</h1>
+                ${data.length ? `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : '<p>Aucune donnée</p>'}
+                <div class="footer">Généré le ${new Date().toLocaleString()}</div>
+            </body>
+            </html>`;
+            const win = window.open('', '_blank', 'width=1100,height=800,toolbar=yes,scrollbars=yes,resizable=yes');
+            if (win) {
+                win.document.write(html);
+                win.document.close();
+                setTimeout(() => { win.print(); win.close(); }, 500);
+            } else {
+                alert('Popup bloqué');
+            }
+        } else { // companies
+            const headers = ['Société', 'Secteur', 'Téléphone', 'Email', 'Responsable'];
+            const rows = data.map(item => `
+                <tr>
+                    <td>${item.nom_societe || ''}</td>
+                    <td>${item.secteur_activite || '-'}</td>
+                    <td>${item.telephone || '-'}</td>
+                    <td>${item.email || '-'}</td>
+                    <td>${item.responsable || '-'}</td>
+                </tr>
+            `).join('');
+            const html = `<!DOCTYPE html>
+            <html>
+            <head><meta charset="UTF-8"><title>${title}</title>
+            <style>
+                body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; }
+                h1 { color: #2c3e50; text-align: center; }
+                table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+                th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+                th { background: #2c3e50; color: white; }
+                .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #666; }
+            </style>
+            </head>
+            <body>
+                <h1>${title}</h1>
+                ${data.length ? `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : '<p>Aucune donnée</p>'}
+                <div class="footer">Généré le ${new Date().toLocaleString()}</div>
+            </body>
+            </html>`;
+            const win = window.open('', '_blank', 'width=1100,height=800,toolbar=yes,scrollbars=yes,resizable=yes');
+            if (win) {
+                win.document.write(html);
+                win.document.close();
+                setTimeout(() => { win.print(); win.close(); }, 500);
+            } else {
+                alert('Popup bloqué');
+            }
         }
-    } 
-    else { // companies
-        const headers = ['Société', 'Secteur', 'Téléphone', 'Email', 'Responsable'];
-        const rows = data.map(item => `
-            <tr>
-                <td>${item.nom_societe || ''}</td>
-                <td>${item.secteur_activite || '-'}</td>
-                <td>${item.telephone || '-'}</td>
-                <td>${item.email || '-'}</td>
-                <td>${item.responsable || '-'}</td>
-            </tr>
-        `).join('');
-        const html = `<!DOCTYPE html>
-        <html>
-        <head><meta charset="UTF-8"><title>${title}</title>
-        <style>
-            body { font-family: 'Segoe UI', Arial, sans-serif; margin: 20px; }
-            h1 { color: #2c3e50; text-align: center; }
-            table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-            th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
-            th { background: #2c3e50; color: white; }
-            .footer { text-align: center; margin-top: 30px; font-size: 12px; color: #666; }
-        </style>
-        </head>
-        <body>
-            <h1>${title}</h1>
-            ${data.length ? `<table><thead><tr>${headers.map(h => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table>` : '<p>Aucune donnée</p>'}
-            <div class="footer">Généré le ${new Date().toLocaleString()}</div>
-        </body>
-        </html>`;
-        const win = window.open('', '_blank', 'width=1100,height=800,toolbar=yes,scrollbars=yes,resizable=yes');
-        if (win) {
-            win.document.write(html);
-            win.document.close();
-            setTimeout(() => { win.print(); win.close(); }, 500);
-        } else {
-            alert('Popup bloqué');
-        }
-    }
-};
+    };
 
     // Impression depuis le formulaire de convention
     const handlePrintConventionForm = () => {
@@ -619,6 +625,12 @@ const DeveloppementPage = () => {
             nom_societe: societe.nom_societe
         };
         printFullConvention(conventionTemp, societe);
+    };
+
+    // Impression directe depuis la liste
+    const handlePrintConventionFromList = (convention) => {
+        const societe = companies.find(s => s.id === convention.societe_id);
+        printFullConvention(convention, societe);
     };
 
     // Voir détails convention
@@ -850,24 +862,65 @@ const DeveloppementPage = () => {
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        {filteredConventions.map(conv => (
-                                            <tr key={conv.id}>
-                                                <td><strong>{conv.nom_societe}</strong></td>
-                                                <td>{new Date(conv.date_debut).toLocaleDateString()}</td>
-                                                <td>{conv.date_fin ? new Date(conv.date_fin).toLocaleDateString() : '-'}</td>
-                                                <td>{conv.description_convention || '-'}</td>
-                                                <td>{getEtatBadge(conv.etat)}</td>
-                                                <td className="text-nowrap">
-                                                    <Button size="sm" variant="outline-primary" onClick={() => handleViewConventionDetails(conv)} title="Détails" className="me-1"><FaEye /></Button>
-                                                    {canEdit && (
-                                                        <>
-                                                            <Button size="sm" variant="primary" onClick={() => handleEditConvention(conv)} className="me-1"><FaEdit /></Button>
-                                                            <Button size="sm" variant="danger" onClick={() => handleDeleteConvention(conv.id)}><FaTrash /></Button>
-                                                        </>
-                                                    )}
-                                                </td>
-                                            </tr>
-                                        ))}
+                                        {filteredConventions.map(conv => {
+                                            const isLocked = conv.etat === 'en_vigueur' || conv.etat === 'expire';
+                                            return (
+                                                <tr key={conv.id}>
+                                                    <td><strong>{conv.nom_societe}</strong></td>
+                                                    <td>{new Date(conv.date_debut).toLocaleDateString()}</td>
+                                                    <td>{conv.date_fin ? new Date(conv.date_fin).toLocaleDateString() : '-'}</td>
+                                                    <td>{conv.description_convention || '-'}</td>
+                                                    <td>{getEtatBadge(conv.etat)}</td>
+                                                    <td className="text-nowrap">
+                                                        {/* Détails - toujours actif */}
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline-primary"
+                                                            onClick={() => handleViewConventionDetails(conv)}
+                                                            title="Détails"
+                                                            className="me-1"
+                                                        >
+                                                            <FaEye />
+                                                        </Button>
+                                                        {/* Imprimer - toujours actif */}
+                                                        <Button
+                                                            size="sm"
+                                                            variant="outline-secondary"
+                                                            onClick={() => handlePrintConventionFromList(conv)}
+                                                            title="Imprimer la convention"
+                                                            className="me-1"
+                                                        >
+                                                            <FaPrint />
+                                                        </Button>
+                                                        {/* Modifier - désactivé si locké */}
+                                                        {canEdit && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="primary"
+                                                                onClick={() => handleEditConvention(conv)}
+                                                                disabled={isLocked}
+                                                                title={isLocked ? "Modification impossible pour une convention en vigueur ou expirée" : "Modifier"}
+                                                                className="me-1"
+                                                            >
+                                                                <FaEdit />
+                                                            </Button>
+                                                        )}
+                                                        {/* Supprimer - désactivé si locké */}
+                                                        {canEdit && (
+                                                            <Button
+                                                                size="sm"
+                                                                variant="danger"
+                                                                onClick={() => handleDeleteConvention(conv.id)}
+                                                                disabled={isLocked}
+                                                                title={isLocked ? "Suppression impossible pour une convention en vigueur ou expirée" : "Supprimer"}
+                                                            >
+                                                                <FaTrash />
+                                                            </Button>
+                                                        )}
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
                                         {filteredConventions.length === 0 && (
                                             <tr>
                                                 <td colSpan="6" className="text-center">Aucune convention</td>
@@ -957,7 +1010,6 @@ const DeveloppementPage = () => {
                 </>
             )}
 
-            {/* Modales inchangées */}
             {/* Modal Détail Convention */}
             <Modal show={showDetailModalConvention} onHide={() => setShowDetailModalConvention(false)} size="lg" centered>
                 <Modal.Header closeButton className="bg-primary text-white">
@@ -1044,10 +1096,27 @@ const DeveloppementPage = () => {
                         </Card>
                         <Card className="mb-4"><Card.Header className="bg-warning text-dark">📄 Détails</Card.Header>
                             <Card.Body>
-                                <Row><Col md={6}><Form.Group><Form.Label>Date début *</Form.Label><Form.Control type="date" value={formData.date_debut} onChange={e => setFormData({...formData, date_debut: e.target.value})} required disabled={isSubmitting} /></Form.Group></Col>
-                                <Col md={6}><Form.Group><Form.Label>Date fin</Form.Label><Form.Control type="date" value={formData.date_fin} onChange={e => setFormData({...formData, date_fin: e.target.value})} disabled={isSubmitting} /></Form.Group></Col></Row>
-                                <Form.Group><Form.Label>État</Form.Label><Form.Select value={formData.etat} onChange={e => setFormData({...formData, etat: e.target.value})} disabled={isSubmitting}><option value="en_negociation">En négociation</option><option value="en_vigueur">En vigueur</option><option value="expire">Expiré</option></Form.Select></Form.Group>
-                                <Form.Group><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={4} value={formData.description_convention} onChange={e => setFormData({...formData, description_convention: e.target.value})} placeholder="Objet, conditions..." disabled={isSubmitting} /></Form.Group>
+                                <Row>
+                                    <Col md={6}><Form.Group><Form.Label>Date début *</Form.Label><Form.Control type="date" value={formData.date_debut} onChange={e => setFormData({...formData, date_debut: e.target.value})} required disabled={isSubmitting} /></Form.Group></Col>
+                                    <Col md={6}><Form.Group><Form.Label>Date fin</Form.Label><Form.Control type="date" value={formData.date_fin} onChange={e => setFormData({...formData, date_fin: e.target.value})} disabled={isSubmitting} /></Form.Group></Col>
+                                </Row>
+                                {/* Champ État : caché en création, affiché en modification */}
+                                {editingConvention ? (
+                                    <Form.Group className="mt-2"><Form.Label>État</Form.Label>
+                                        <Form.Select value={formData.etat} onChange={e => setFormData({...formData, etat: e.target.value})} disabled={isSubmitting}>
+                                            <option value="en_negociation">En négociation</option>
+                                            <option value="en_vigueur">En vigueur</option>
+                                            <option value="expire">Expiré</option>
+                                        </Form.Select>
+                                    </Form.Group>
+                                ) : (
+                                    <Form.Group className="mt-2">
+                                        <Form.Label>État</Form.Label>
+                                        <Form.Control type="text" value="En négociation" disabled className="bg-light" />
+                                        <Form.Text className="text-muted">L'état est automatiquement défini à "En négociation" lors de la création.</Form.Text>
+                                    </Form.Group>
+                                )}
+                                <Form.Group className="mt-2"><Form.Label>Description</Form.Label><Form.Control as="textarea" rows={4} value={formData.description_convention} onChange={e => setFormData({...formData, description_convention: e.target.value})} placeholder="Objet, conditions..." disabled={isSubmitting} /></Form.Group>
                             </Card.Body>
                         </Card>
                         <div className="d-flex justify-content-end gap-2">
@@ -1086,7 +1155,7 @@ const DeveloppementPage = () => {
                 </Modal.Body>
             </Modal>
 
-            {/* Modal Détail Courrier (depuis notification) - téléchargement avec handleDownloadFile */}
+            {/* Modal Détail Courrier (depuis notification) */}
             <Modal show={showCourrierModal} onHide={() => setShowCourrierModal(false)} size="lg" centered>
                 <Modal.Header closeButton className="bg-info text-white">
                     <Modal.Title><FaFileAlt className="me-2" />Détail du courrier</Modal.Title>

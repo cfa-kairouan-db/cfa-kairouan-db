@@ -1,3 +1,4 @@
+
 import React, { useState, useEffect } from 'react';
 import { Table, Button, Modal, Form, Badge, Card, Row, Col, Dropdown } from 'react-bootstrap';
 import { apprentissageService, bureauOrdreService } from '../services/api';
@@ -311,6 +312,12 @@ const ApprentissagePage = () => {
   };
 
   const handleDelete = async (id) => {
+    // Vérifier si le contrat est dans un état modifiable
+    const contrat = contrats.find(c => c.id === id);
+    if (contrat && (contrat.etat_contrat === 'termine' || contrat.etat_contrat === 'resilie')) {
+      alert('Impossible de supprimer un contrat terminé ou résilié.');
+      return;
+    }
     if (window.confirm('Êtes-vous sûr de vouloir supprimer ce contrat ?')) {
       try {
         await apprentissageService.delete(id);
@@ -324,6 +331,12 @@ const ApprentissagePage = () => {
   };
 
   const handleEtatChange = async (id, newEtat) => {
+    // Vérifier l'état actuel
+    const contrat = contrats.find(c => c.id === id);
+    if (contrat && (contrat.etat_contrat === 'termine' || contrat.etat_contrat === 'resilie')) {
+      alert('Impossible de modifier l\'état d\'un contrat terminé ou résilié.');
+      return;
+    }
     try {
       await apprentissageService.patch(`/${id}/etat`, { etat_contrat: newEtat });
       await Promise.all([fetchContrats(), fetchStats()]);
@@ -346,6 +359,11 @@ const ApprentissagePage = () => {
   };
 
   const handleEditContract = (contrat) => {
+    // Vérifier si modifiable
+    if (contrat.etat_contrat === 'termine' || contrat.etat_contrat === 'resilie') {
+      alert('Ce contrat est terminé ou résilié et ne peut pas être modifié.');
+      return;
+    }
     setFormData({
       numero_contrat: contrat.numero_contrat || '',
       date_debut: contrat.date_debut || '',
@@ -897,29 +915,64 @@ const ApprentissagePage = () => {
                 </tr>
               </thead>
               <tbody>
-                {filteredContrats.length > 0 ? filteredContrats.map(contrat => (
-                  <tr key={contrat.id}>
-                    <td className="fw-bold">{contrat.numero_contrat}</td>
-                    <td>{new Date(contrat.date_debut).toLocaleDateString()}</td>
-                    <td>{contrat.date_fin ? new Date(contrat.date_fin).toLocaleDateString() : '-'}</td>
-                    <td>{getNomSociete(contrat)}</td>
-                    <td>{getNomApprenti(contrat)}</td>
-                    <td>{getNomConseiller(contrat)}</td>
-                    <td>{getEtatBadge(contrat.etat_contrat)}</td>
-                    {isApprenticeshipManager && (
-                      <td className="text-nowrap">
-                        <div className="d-flex gap-1">
-                          <Button variant="outline-primary" size="sm" onClick={() => handleViewDetails(contrat)} title="Détails"><FaEye /></Button>
-                          <Button variant="outline-success" size="sm" onClick={() => handleEtatChange(contrat.id, 'en_cours')} disabled={contrat.etat_contrat === 'en_cours'} title="Passer En cours"><FaCheckCircle /></Button>
-                          <Button variant="outline-danger" size="sm" onClick={() => handleEtatChange(contrat.id, 'resilie')} disabled={contrat.etat_contrat === 'resilie'} title="Résilier"><FaTimesCircle /></Button>
-                          <Button variant="outline-info" size="sm" onClick={() => handleEditContract(contrat)} title="Modifier"><FaEdit /></Button>
-                          <Button variant="outline-secondary" size="sm" onClick={() => handlePrintFromList(contrat)} title="Imprimer le contrat"><FaPrint /></Button>
-                          <Button variant="outline-danger" size="sm" onClick={() => handleDelete(contrat.id)} title="Supprimer"><FaTrash /></Button>
-                        </div>
-                      </td>
-                    )}
-                  </tr>
-                )) : (
+                {filteredContrats.length > 0 ? filteredContrats.map(contrat => {
+                  const isTerminatedOrResilied = contrat.etat_contrat === 'termine' || contrat.etat_contrat === 'resilie';
+                  return (
+                    <tr key={contrat.id}>
+                      <td className="fw-bold">{contrat.numero_contrat}</td>
+                      <td>{new Date(contrat.date_debut).toLocaleDateString()}</td>
+                      <td>{contrat.date_fin ? new Date(contrat.date_fin).toLocaleDateString() : '-'}</td>
+                      <td>{getNomSociete(contrat)}</td>
+                      <td>{getNomApprenti(contrat)}</td>
+                      <td>{getNomConseiller(contrat)}</td>
+                      <td>{getEtatBadge(contrat.etat_contrat)}</td>
+                      {isApprenticeshipManager && (
+                        <td className="text-nowrap">
+                          <div className="d-flex gap-1">
+                            <Button variant="outline-primary" size="sm" onClick={() => handleViewDetails(contrat)} title="Détails"><FaEye /></Button>
+                            <Button 
+                              variant="outline-success" 
+                              size="sm" 
+                              onClick={() => handleEtatChange(contrat.id, 'en_cours')} 
+                              disabled={contrat.etat_contrat === 'en_cours' || isTerminatedOrResilied} 
+                              title={isTerminatedOrResilied ? "Action non disponible pour un contrat terminé ou résilié" : "Passer En cours"}
+                            >
+                              <FaCheckCircle />
+                            </Button>
+                            <Button 
+                              variant="outline-danger" 
+                              size="sm" 
+                              onClick={() => handleEtatChange(contrat.id, 'resilie')} 
+                              disabled={contrat.etat_contrat === 'resilie' || isTerminatedOrResilied} 
+                              title={isTerminatedOrResilied ? "Action non disponible pour un contrat terminé ou résilié" : "Résilier"}
+                            >
+                              <FaTimesCircle />
+                            </Button>
+                            <Button 
+                              variant="outline-info" 
+                              size="sm" 
+                              onClick={() => handleEditContract(contrat)} 
+                              disabled={isTerminatedOrResilied} 
+                              title={isTerminatedOrResilied ? "Modification non disponible pour un contrat terminé ou résilié" : "Modifier"}
+                            >
+                              <FaEdit />
+                            </Button>
+                            <Button variant="outline-secondary" size="sm" onClick={() => handlePrintFromList(contrat)} title="Imprimer le contrat"><FaPrint /></Button>
+                            <Button 
+                              variant="outline-danger" 
+                              size="sm" 
+                              onClick={() => handleDelete(contrat.id)} 
+                              disabled={isTerminatedOrResilied} 
+                              title={isTerminatedOrResilied ? "Suppression non disponible pour un contrat terminé ou résilié" : "Supprimer"}
+                            >
+                              <FaTrash />
+                            </Button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                }) : (
                   <tr><td colSpan={isApprenticeshipManager ? 8 : 7} className="text-center py-5">
                     <FaFileAlt className="fs-1 mb-3 opacity-25" /><p>Aucun contrat trouvé</p>
                     {isApprenticeshipManager && <Button variant="primary" size="sm" onClick={() => setShowModal(true)}><FaPlus className="me-1" />Ajouter un contrat</Button>}

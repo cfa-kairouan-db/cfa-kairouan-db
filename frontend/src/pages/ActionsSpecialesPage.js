@@ -285,30 +285,25 @@ const ActionsSpecialesPage = () => {
         setShowDeleteModal(true);
     };
 
-    const handleRemarkChange = async () => {
-        if (!selectedAction) return;
-        setIsSavingRemark(true);
-        try {
-            await actionsSpecialesService.patch(`/${selectedAction.id}/remark`, { remarque: remarkText });
-            setShowRemarkModal(false);
-            setRemarkText('');
-            setSelectedAction(null);
-            await fetchActions();
-            alert('Remarque enregistrée avec succès !');
-        } catch (error) {
-            const updatedActions = actions.map(action =>
-                action.id === selectedAction.id ? { ...action, remarque: remarkText } : action
-            );
-            setActions(updatedActions);
-            setShowRemarkModal(false);
-            setRemarkText('');
-            setSelectedAction(null);
-            alert('Remarque enregistrée localement.');
-        } finally {
-            setIsSavingRemark(false);
-        }
-    };
-
+const handleRemarkChange = async () => {
+    if (!selectedAction) return;
+    setIsSavingRemark(true);
+    try {
+        // Utiliser l'endpoint générique de mise à jour (update)
+        await actionsSpecialesService.update(selectedAction.id, { remarque: remarkText });
+        setShowRemarkModal(false);
+        setRemarkText('');
+        setSelectedAction(null);
+        await fetchActions(); // Recharger les données depuis le serveur
+        alert('Remarque enregistrée avec succès !');
+    } catch (error) {
+        console.error('Erreur lors de l\'enregistrement de la remarque:', error);
+        alert('Erreur lors de l\'enregistrement de la remarque. Veuillez réessayer.');
+        // Ne pas mettre à jour l'état local en cas d'échec
+    } finally {
+        setIsSavingRemark(false);
+    }
+};
     const openRemarkModal = (action) => {
         setSelectedAction(action);
         setRemarkText(action.remarque || '');
